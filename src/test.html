@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Realtime Chat Test</title>
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+  <style>
+    body { font-family: sans-serif; background: #f6f6f6; padding: 20px; }
+    #chat { border: 1px solid #ccc; background: white; height: 300px; overflow-y: auto; padding: 10px; }
+    #chat p { margin: 4px 0; padding: 6px 10px; border-radius: 6px; }
+    .me { background: #dcf8c6; text-align: right; }
+    .other { background: #eee; text-align: left; }
+  </style>
+</head>
+<body>
+
+<h3>Realtime Chat Test</h3>
+
+<div>
+  <input id="username" placeholder="username" value="user1">
+  <input id="password" placeholder="password" type="password" value="123456">
+  <button id="loginBtn">Login</button>
+</div>
+
+<div id="chatBox" style="display:none;">
+  <div id="chat"></div>
+  <input id="msgInput" placeholder="Type message..." style="width:80%">
+  <button id="sendBtn">Send</button>
+</div>
+
+<script>
+let socket, token, userId, chatId;
+
+// ✅ helper for API calls
+async function api(url, method="GET", body=null) {
+  const res = await fetch("http://localhost:4000"+url, {
+    method,
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + token
+    },
+    body: body ? JSON.stringify(body) : undefined
+  });
+  return res.json();
+}
+
+// ✅ login/register
+document.getElementById('loginBtn').onclick = async () => {
+  const username = document.getElementById('username').value;
+  const password = document.getElementById('password').value;
+  let res = await fetch("http://localhost:4000/api/auth/login", {
+    method: "POST",
+    headers: {"Content-Type":"application/json"},
+    body: JSON.stringify({username, password})
+  });
+  if(res.status !== 200) {
+    await fetch("http://localhost:4000/api/auth/register", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({username, password})
+    });
+    res = await fetch("http://localhost:4000/api/auth/login", {
+      method: "POST",
+      headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({username, password})
+    });
+  }
+  const data = await res.json();
+  token = data.token;
+  userId = data.user._id || data.id;
+  document.getElementById('chatBox').style.display = 'block';
+  connectSocket();
+};
+
+// ✅ connect socket and join chat
+function connectSocket() {
+  socket = io("http://localhost:4000", { auth: { token } });
+
+  socket.on("connect", () => console.log("✅ Connected", socket.id));
+
+  // Listen for new messages
+  socket.on("receive_message", (msg) => {
+    appendMessage(msg.sender !== userId ? "other" : "", msg.content);
+  });
+
+  // Start or join a test chat
+  socket.emit("join_chat", { chatId: "6907718cf34b21f19c5dc3c1" });
+  chatId = "6907718cf34b21f19c5dc3c1";
+}
+
+// ✅ send message
+document.getElementById("sendBtn").onclick = () => {
+  const content = document.getElementById("msgInput").value;
+  if(!content.trim()) return;
+  socket.emit("send_message", { chatId, content, contentType:"text" });
+  appendMessage("me", content);
+  document.getElementById("msgInput").value = "";
+};
+
+// ✅ append message to chat box
+function appendMessage(who, text) {
+  const chat = document.getElementById("chat");
+  const p = document.createElement("p");
+  p.className = who;
+  p.textContent = text;
+  chat.appendChild(p);
+  chat.scrollTop = chat.scrollHeight;
+}
+</script>
+</body>
+</html>
