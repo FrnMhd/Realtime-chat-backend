@@ -8,7 +8,7 @@ const cors = require('cors');
 
 const app = express();
 app.use(cors({
-  origin: ["http://127.0.0.1:5500", "http://localhost:3000"],
+  origin: ["http://127.0.0.1:5500", "http://localhost:5173"],
   credentials: true
 }));
 app.use(express.json());
@@ -27,14 +27,14 @@ app.use("/api/chat", chatRoutes);
 const server = http.createServer(app);
 const io = new Server(server, {
   cors: {
-    origin: ["http://127.0.0.1:5500", "http://localhost:3000"], // match your client origin
+    origin: ["http://127.0.0.1:5500", "http://localhost:5173"], // match your client origin
     methods: ["GET", "POST"],
     credentials: true
   }
 });
 
 const jwt = require("jsonwebtoken");
-const JWT_SECRET = process.env.JWT_SECRET || "supersecretkey";
+const JWT_SECRET = process.env.JWT_SECRET;
 
 io.use((socket, next) => {
   const token = socket.handshake.auth?.token; // from client
@@ -55,7 +55,7 @@ io.use((socket, next) => {
 // attach socket handlers in ./socket.js
 require('./socket')(io);
 
-const PORT = process.env.PORT || 4000;
+const PORT = process.env.PORT;
 mongoose.connect(process.env.MONGO_URI).then(()=>{
   server.listen(PORT, ()=>console.log('Server up on', PORT));
 });

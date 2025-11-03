@@ -4,7 +4,7 @@ const Chat = require("../models/Chat");
 const User = require("../models/User");
 const jwt = require("jsonwebtoken");
 
-const JWT_SECRET = process.env.JWT_SECRET || "supersecretkey";
+const JWT_SECRET = process.env.JWT_SECRET;
 
 // simple auth middleware
 function auth(req, res, next) {

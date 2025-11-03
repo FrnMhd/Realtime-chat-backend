@@ -3,7 +3,7 @@ const router = express.Router();
 const Message = require("../models/Message");
 const jwt = require("jsonwebtoken");
 
-const JWT_SECRET = process.env.JWT_SECRET || "supersecretkey";
+const JWT_SECRET = process.env.JWT_SECRET;
 
 // Middleware to verify JWT
 function authMiddleware(req, res, next) {
